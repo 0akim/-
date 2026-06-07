@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="데이트 부스">
+    <meta property="og:description" content="링크를 눌러 확인하세요.">
+    <meta property="og:image" content="https://placehold.co/600x400/FFF0F0/FFF0F0.png">
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>비밀의 방탈출 미션 - 데이트 부스</title>
+    <style>
+        /* [디자인] 파스텔 감성의 모바일 UI */
+        body {
+            font-family: 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+            background-color: #FFF8F8; color: #4A4A4A; margin: 0; padding: 0;
+            display: flex; justify-content: center; align-items: center; min-height: 100vh;
+        }
+        .container {
+            width: 90%; max-width: 400px; background-color: #FFFFFF; border-radius: 24px;
+            box-shadow: 0 8px 24px rgba(255, 182, 193, 0.3); padding: 30px; box-sizing: border-box; text-align: center;
+            position: relative; padding-bottom: 80px;
+        }
+        .screen { display: none; }
+        .active { display: block; } 
+        h1 { color: #FF8A8A; font-size: 24px; margin-bottom: 15px; }
+        p { font-size: 15px; line-height: 1.7; color: #666666; word-break: keep-all; }
+        
+        button {
+            background-color: #FFA3A3; color: white; border: none; padding: 14px 28px;
+            font-size: 16px; font-weight: bold; border-radius: 12px; cursor: pointer;
+            width: 100%; transition: 0.2s; margin-top: 15px; box-shadow: 0 4px 12px rgba(255, 163, 163, 0.3);
+        }
+        button:hover { background-color: #FF8A8A; }
+        button:disabled { background-color: #E0E0E0; color: #A0A0A0; box-shadow: none; cursor: not-allowed; }
+        
+        /* 이미지 스타일 */
+        .story-img { width: 100%; max-height: 180px; object-fit: cover; border-radius: 12px; margin: 15px 0; background-color: #EAEAEA; }
+        .popup-img { width: 150px; height: 150px; object-fit: cover; border-radius: 12px; margin-bottom: 15px; }
+
+        /* 3화면 미션 버튼 레이아웃 */
+        .mission-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 20px; }
+        .mission-btn { background-color: #FFEAEA; color: #FF7A7A; padding: 20px 10px; font-size: 15px; border-radius: 16px; font-weight: bold; border: none; cursor: pointer; }
+        .mission-btn.completed { background-color: #D4EDDA; color: #155724; }
+
+        .box { background-color: #FAFAFA; border: 1px solid #EEEEEE; border-radius: 16px; padding: 20px; margin-top: 20px; }
+        .cheat-btn { background-color: #E2E2E2; color: #666; font-size: 11px; padding: 6px; box-shadow: none; margin-top: 10px; }
+        input[type="text"] { width: 100%; padding: 12px; font-size: 16px; border: 2px solid #FFEAEA; border-radius: 8px; box-sizing: border-box; margin-top: 10px; text-align: center; }
+
+        /* 카메라 & 투명 이미지 프레임 설정 */
+        .camera-container { position: relative; width: 100%; height: 460px; margin-top: 15px; border-radius: 12px; overflow: hidden; background: #000; z-index: 1; }
+        video { width: 100%; height: 100%; object-fit: cover; position: absolute; top: 0; left: 0; z-index: 2; }
+        
+        .camera-frame { 
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%; 
+            box-sizing: border-box; pointer-events: none; z-index: 3;
+            background-image: url('https://drive.google.com/thumbnail?id=1VMnq61FhR6nI7RSCzDbqLJuyYdPI9DLB&sz=w1000');
+            background-size: 100% 100%;
+            background-repeat: no-repeat;
+        }
+
+        /* 🎒 상시 인벤토리 버튼 스타일 */
+        .inventory-toggle {
+            position: absolute; bottom: 15px; left: 5%; width: 90%;
+            background-color: #4A4A4A; color: white; padding: 10px;
+            font-size: 14px; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+            display: none;
+        }
+
+        /* 팝업창 공통 스타일 */
+        .overlay {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background-color: rgba(0,0,0,0.6); justify-content: center; align-items: center; z-index: 1000;
+        }
+        .popup { background-color: white; padding: 25px; border-radius: 20px; width: 80%; max-width: 300px; text-align: center; }
+        
+        /* 인벤토리 슬롯 스타일 */
+        .inv-item-slot { display: none; width: 60px; margin: 8px; font-size: 11px; color: #555; text-align: center; }
+        .inv-img { width: 50px; height: 50px; border-radius: 8px; object-fit: cover; background: #EEE; display: block; margin: 0 auto 4px auto; border: 2px solid #FFA3A3; }
+        #slot-map .inv-img { cursor: pointer; }
+        #emptyCartText { color: #999; font-size: 14px; padding: 20px 0; }
+
+        .hint-text { font-size: 14px; color: #555; line-height: 1.6; background: #FFF5F5; padding: 12px; border-radius: 10px; text-align: left; word-break: keep-all; margin: 10px 0; }
+
+        /* 🔍 지도 확대 모달 스타일 */
+        .map-zoom-popup { background-color: white; padding: 20px; border-radius: 24px; width: 90%; max-width: 360px; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.3); }
+        .map-zoom-img { width: 100%; height: auto; max-height: 320px; object-fit: contain; border-radius: 12px; margin-bottom: 15px; background: #FFF; border: 1px solid #EEE; cursor: pointer; }
+        
+        /* 안내 사항 리스트 스타일 스타일 */
+        .notice-box { text-align: left; background-color: #FFF5F5; padding: 15px 20px; border-radius: 14px; margin: 15px 0; border: 1px dashed #FFA3A3; }
+        .notice-box ul { padding-left: 0; margin: 0; list-style: none; }
+        .notice-box li { font-size: 14px; line-height: 1.6; margin-bottom: 8px; color: #555; position: relative; padding-left: 18px;}
+        .notice-box li::before { content: "✔"; position: absolute; left: 0; color: #FF8A8A; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div class="container">
+    
+        <div id="screen0" class="screen active">
+            <div style="font-size: 60px; margin-top: 20px; margin-bottom: 10px;">🔑</div>
+            <h1 style="font-size: 28px; margin-bottom: 5px;">비밀의 방탈출</h1>
+            <h2 style="color: #FFA3A3; font-size: 18px; margin-top: 0; margin-bottom: 30px; font-weight: normal;">- 데이트 부스 -</h2>
+            <p style="font-size: 16px; color: #555; margin-bottom: 40px;">득철이의 일생일대 첫 데이트!<br>성공적인 결말을 위해 단서를 찾아주세요.</p>
+            <button onclick="nextScreen(1)" style="font-size: 18px; padding: 16px 28px; background-color: #FF8A8A;">데이트 도와주러 가기 💖</button>
+        </div>
+    
+        <div id="screen1" class="screen">
+            <h1>💖 데이트 부스</h1>
+            <p>데이트 부스에 오신 여러분 환영합니다.<br>원활하고 즐거운 활동을 위해 아래 사항을<br>꼭 지켜주시기를 부탁드립니다.</p>
+            
+            <div class="notice-box">
+                <ul>
+                    <li>한 팀 당 하나의 사이트를 사용</li>
+                    <li>다른 팀 혹은 참여자에게 정답 공유 금지</li>
+                </ul>
+            </div>
+            
+            <p style="font-weight: bold; color: #FF7A7A; margin-top: 15px;">즐거운 활동을 위해<br>상대를 배려하고 존중하는 태도는 필수!</p>
+            <button onclick="nextScreen('1_1')">숙지했습니다!</button>
+        </div>
+
+        <div id="screen1_1" class="screen">
+            <h1>누구쎄옹?</h1>
+            <p>누군가 다급하게 방문을 두드린다.<br>모처럼 편히 쉬고 있었는데..<br>어떻게 할까?</p>
+            <button onclick="nextScreen(2)">문을 연다.</button>
+        </div>
+
+        <div id="screen2" class="screen">
+            <h1>🚪이 데이트는...</h1>
+            <p>문을 여니 잔뜩 긴장한 얼굴의 득철이 서 있다.<br>생각보다 빨리 그녀와의 데이트 약속을 잡은 득철.<br>그러나 데이트 경험이 전무한 그에게 데이트 장소를 정하는 것조차 높은 벽이다.<br>"도와줘.."<br>당신이 도와주지 않으면<br>이 데이트는 정말 망할지도 모른다.<br><br>잔디광장으로 이동해 도착 버튼을 누르자.</p>
+            <button onclick="nextScreen(3)">도착 완료</button>
+        </div>
+
+        <div id="screen3" class="screen">
+            <h1>니 맘을 내가 어케아누..</h1>
+            <p>득철이 푸념하듯 늘어놓았던 말들을 되돌아본다.<br>그 그의 이야기에서 단서를 얻을 수 있지 않을까?<br>득철의 고민이 묻어있는 장소로 이동해<br>단서를 얻자.</p>
+            <p style="font-size:12px; color:#999; margin-top:-5px;">💡 막힐 때는 입력창에 '힌트'를 적어보세요!</p>
+            <div class="mission-grid">
+                <button id="btn-m1" class="mission-btn" onclick="openGpsScreen('m1')">❤️ 좋아하는 것</button>
+                <button id="btn-m2" class="mission-btn" onclick="openGpsScreen('m2')">🎵 배경음악</button>
+                <button id="btn-m3" class="mission-btn" onclick="openGpsScreen('m3')">✨ 상상의 나래</button>
+                <button id="btn-m4" class="mission-btn" onclick="openGpsScreen('m4')">🌟 소망</button>
+            </div>
+            <button id="finalNextBtn" style="display:none; background-color: #FF6B6B;" onclick="nextScreen(6)">🎉 모든 단서 획득! 다음 미션으로</button>
+        </div>
+
+        <div id="screen4" class="screen">
+            <h1 id="currentMissionTitle">미션 위치 인증</h1>
+            <p id="currentMissionGpsStory" style="color: #4A4A4A; font-weight: 500; background-color: #FFF0F0; padding: 18px; border-radius: 12px; margin-bottom: 15px; text-align: left; word-break: keep-all;"></p>
+            <p id="currentMissionDesc">득철의 마음을 해석해 근처로 이동하자.</p>
+            <div class="box">
+                <button onclick="verifyGPS()">📍 현재 위치 확인하기</button>
+                <div id="gpsStatus" style="font-weight:bold; margin-top:10px; color:#FF8A8A;">위치를 인증해 주세요.</div>
+            </div>
+            <button id="arrivalBtn" disabled onclick="handleArrival()">✔️ 도착 완료</button>
+            <button class="cheat-btn" onclick="enableArrivalCheat()">⚠️ (테스트용) 위치 인증 패스</button>
+            <button onclick="nextScreen(3)" style="background-color:#A0A0A0; font-size:14px; padding:10px; margin-top:5px;">⬅️ 돌아가기</button>
+        </div>
+
+        <div id="screen4_1" class="screen">
+            <h1>진실 혹은 거짓</h1>
+            <p>좋아해서 하는 거짓말도 있는 법.<br>사람들의 복잡한 마음을 간파하자<br><br>게스트 하우스에는 다양한 사람들이 모여있다.<br>싱어송라이터 민우 / 연극배우 서연<br>영화감독 준호 / 드라마작가 지훈<br>이들 중 진짜 거짓말 하는 사람을 찾아<br>이름을 적어라.<br><br>민우 : 범인은 준호야.<br>서연 : 나는 범인이 아니야.<br>준호 : 지훈이가 범인이야.<br>지훈 : 준호는 지금 거짓말을 하고 있어.</p>
+            <div class="box">
+                <p style="font-weight:bold; color:#FF8A8A;">Q. 거짓말쟁이는..?</p>
+                <input type="text" id="answer4_1" placeholder="거짓말 하는 사람은?">
+            </div>
+            <button onclick="check4_1()">거짓말쟁이는 너!</button>
+        </div>
+
+        <div id="screen4_2" class="screen">
+            <h1>기본 중의 기본</h1>
+            <p>데이트도 계획이 있어야 하지.<br>시간 순서대로 정렬하자.</p>
+            <img class="story-img" src="https://drive.google.com/thumbnail?id=1zpsVdnNLMyxYITAGIs6nVsjo4rttgDE0&sz=w1000" alt="배경음악 힌트">
+            <div class="box">
+                <p style="font-weight:bold; color:#FF8A8A;">Q. 알아냈다?!</p>
+                <input type="text" id="answer4_2" placeholder="4자리 숫자 입력">
+            </div>
+            <button onclick="check4_2()">계획 완료!</button>
+        </div>
+
+        <div id="screen4_3" class="screen">
+            <h1>✨ 마음</h1>
+            <p>결국 중요한 건 맞춰 나가는 마음!<br>요리조리 마음을 맞춰보자.</p>
+            <button onclick="openCamera()">마음 맞추기</button>
+            <button onclick="openQuiz4_3()">마음을 알아냈다!</button>
+            <button onclick="nextScreen(3)" style="background-color:#A0A0A0; margin-top:15px;">⬅️ 돌아가기</button>
+        </div>
+
+        <div id="screen4_3_cam" class="screen">
+            <h1>프레임 카메라 촬영</h1>
+            <div class="camera-container">
+                <video id="video" autoplay playsinline></video>
+                <div class="camera-frame"></div>
+            </div>
+            <button onclick="closeCamera()">📸 촬영 / 이전 페이지로 돌아가기</button>
+        </div>
+
+        <div id="screen4_3_quiz" class="screen">
+            <h1>✨ 마음</h1>
+            <div class="box">
+                <p style="font-weight:bold; color:#FF8A8A;">알아낸 마음을 입력하자.</p>
+                <input type="text" id="answer4_3" placeholder="숨겨진 마음">
+            </div>
+            <button onclick="check4_3()">알아냈다!</button>
+            <button onclick="nextScreen('4_3')" style="background-color:#A0A0A0;">⬅️ 돌아가기</button>
+        </div>
+
+        <div id="screen4_4" class="screen">
+            <h1>🌟 교-양을 쌓자.</h1>
+            <p>마음에 쌓인 양식은 대화에서 드러나지<br><br>"To be, or not to be, that is the question."<br>(죽느냐 사느냐, 그것이 문제로다.)<br><br>늘 "누가", "어디서" 나온 것인지 기억해둘 것!</p>
+            <div class="box">
+                <p style="font-weight:bold; color:#FF8A8A;">Q. 당신의 교양은?</p>
+                <input type="text" id="answer4_4" placeholder="기억해내라.">
+            </div>
+            <button onclick="check4_4()">교-양 체크</button>
+        </div>
+
+        <div id="screen6" class="screen">
+            <h1>최종 데이트 장소</h1>
+            <p>이제 모든 단서가 모였다.<br>단서들을 종합해보려하니 심장이 두근거린다.<br>과연 어떤 낭만적인 장소가 나올까?<br>찾은 단서들이 가리치는 장소를 생각해보자.<br>친구의 첫 데이트 성공이 내 손에 달려있다!<br><br>인벤토리 창을 열어<br>그동안 모은 단서를 확인하자.</p>
+            <input type="text" id="answer6" placeholder="최종 데이트 장소를 입력하자">
+            <button onclick="check6()">득철에게 보내기</button>
+        </div>
+
+        <div id="screen7" class="screen">
+            <h1>데이트를 향해 출발!</h1>
+            <p>드디어 데이트 장소인 소극장 매표소로 가는 길!<br>바로 그 때 눈 앞에 뭔가 펄럭인다.<br>친구의 눈빛이 긴장으로 반짝인다.<br>지금까지의 모든 노력이 이 순간을 위한 것이었다!<br><br>가는 길에 입장 티켓을 받기 위한<br>&lt;사진&gt;과 &lt;플러팅 멘트&gt;를<br>준비하는 것을 잊지 말자!</p>
+            <img class="story-img" src="https://drive.google.com/thumbnail?id=1dZKtbrfq2kOD8yo_LQYNeE1MlkTs3RCU&sz=w1000" alt="출발 안내 이미지">
+            <button onclick="nextScreen(8)">미션 수행하러 출발!</button>
+        </div>
+
+        <div id="screen8" class="screen">
+            <h1>그녀와 소극장으로!</h1>
+            <p>티켓부스에 도착하면<br>준비한 플러팅 멘트를 날리며 사진을 보여주자!</p>
+            <button onclick="nextScreen(9)">티켓부스 도착!</button>
+        </div>
+
+        <div id="screen9" class="screen">
+            <img class="story-img" src="https://drive.google.com/thumbnail?id=19MLDkrLKZIZRdjd12-Pn1LihbbmmS0A2&sz=w1000" alt="입장 문 이미지">
+            <h1>결말 확인</h1>
+            <p>티켓부스에서 티켓을 받았다면<br>직원에게 입장 안내를 받자.</p>
+            <button onclick="showFinalInput()">🔓 직원 확인</button>
+            
+            <div id="finalInputBox" class="box" style="display:none;">
+                <input type="text" id="answer9" placeholder="4자리 암호 입력">
+                <button onclick="check9()">입장 코드 입력</button>
+            </div>
+        </div>
+
+        <div id="screen10" class="screen">
+            <h1>🎉 당신의 업적</h1>
+            <p>꽤나 성공적이었던 첫 데이트!<br>이 모든 것이 당신들의 도움 덕분이었다.<br>이제 두 사람의 새로운 사랑 이야기가<br>시작되는걸까? 💕</p>
+            <button onclick="alert('데이트 부스가 종료되었습니다.')">여러분의 다음은...?</button>
+        </div>
+
+        <button id="invToggleBtn" class="inventory-toggle" onclick="toggleInventory(true)">🎒 획득한 단서 & 아이템 확인</button>
+    </div>
+
+    <div id="rewardPopup" class="overlay">
+        <div class="popup">
+            <h2 id="rewardTitle" style="color:#FF8A8A; margin-top:0;">단서 획득!</h2>
+            <img id="rewardImg" class="popup-img" src="" alt="획득 이미지">
+            <p id="rewardText" style="font-weight:bold;"></p>
+            <button onclick="closeRewardPopup()">확인</button>
+        </div>
+    </div>
+
+    <div id="inventoryPopup" class="overlay">
+        <div class="popup">
+            <h2 style="color:#4A4A4A; margin-top:0;">🎒 가방 속 단서함</h2>
+            <div style="margin: 15px 0; text-align:center; min-height: 60px; display: flex; justify-content: center; align-items: center; flex-wrap: wrap;">
+                <div id="emptyCartText">아직 획득한 단서가 없습니다.</div>
+                <div id="slot-m1" class="inv-item-slot"><img id="inv-img-m1" class="inv-img" src="https://drive.google.com/thumbnail?id=1oQPmmmSe-0rl_6h4FxhsLfBMkt65J1HF&sz=w1000" alt="배우">배우</div>
+                <div id="slot-m2" class="inv-item-slot"><img id="inv-img-m2" class="inv-img" src="https://drive.google.com/thumbnail?id=1kSnoFErwAbs9hoz9rGf2ClMzZn-cSLrL&sz=w1000" alt="관객">관객</div>
+                <div id="slot-m3" class="inv-item-slot"><img id="inv-img-m3" class="inv-img" src="https://drive.google.com/thumbnail?id=1JQ3Ihih6NCy62QC41CyJx4NBEIly7YmQ&sz=w1000" alt="티켓">티켓</div>
+                <div id="slot-m4" class="inv-item-slot"><img id="inv-img-m4" class="inv-img" src="https://drive.google.com/thumbnail?id=1I1e3TzfkNmGPa5b5DBbCT7Uepu4fhqd4&sz=w1000" alt="연극">연극</div>
+                <div id="slot-map" class="inv-item-slot"><img id="inv-img-map" class="inv-img" src="https://picsum.photos/100?random=15" alt="지도" onclick="openMapZoom()">🗺️ 큰 지도로 보기</div>
+            </div>
+            <button onclick="toggleInventory(false)" style="background-color:#4A4A4A;">닫기</button>
+        </div>
+    </div>
+
+    <div id="mapZoomPopup" class="overlay" style="z-index: 1100;">
+        <div class="map-zoom-popup">
+            <h2 style="color:#FF8A8A; margin-top:0; font-size: 20px;">🗺️ 데이트 장소 지도</h2>
+            <img id="mapZoomImg" class="map-zoom-img" src="" alt="지도 확대" onclick="closeMapZoom()">
+            <p style="font-size: 13px; color:#888; margin-bottom: 10px;">지도를 클릭하면 확대창이 닫힙니다.</p>
+            <button onclick="closeMapZoom()" style="background-color:#4A4A4A;">닫기</button>
+        </div>
+    </div>
+
+    <div id="hintPopup" class="overlay">
+        <div class="popup">
+            <h2 style="color:#FFA3A3; margin-top:0;">💡 미션 힌트 상자</h2>
+            <div id="hintPopupText" class="hint-text"></div>
+            <button onclick="closeHintPopup()">확인 (돌아가기)</button>
+        </div>
+    </div>
+
+    <script>
+        const missionData = {
+            m1: { 
+                title: "❤️ 좋아하는 것", 
+                gpsStory: "📌그 자매님 귀여운 캐릭터를 좋아한다는데<br>여기라면 얘깃거리가 생기지 않을까?", 
+                desc: "이곳을 찾아 반경 30m 이내로 진입하세요.", 
+                lat: 37.31333, lon: 127.0704, screen: "4_1", 
+                rewardName: "<배우> 단서", 
+                rewardImg: "https://drive.google.com/thumbnail?id=1oQPmmmSe-0rl_6h4FxhsLfBMkt65J1HF&sz=w1000",
+                hint: "🗣️ (좋아하는 것 힌트 스토리)<br><br>거짓말 하는 사람은 단 한 명.<br>서연은 진실을 말하고 있어요."
+            },
+            m2: { 
+                title: "🎵 배경음악", 
+                gpsStory: "📌그녀의 카카오톡 배경음악은<br>IU의 Love wins all", 
+                desc: "이곳을 찾아 반경 30m 이내로 진입하세요.", 
+                lat: 37.31298, lon: 127.07413, screen: "4_2", 
+                rewardName: "<관객> 단서", 
+                rewardImg: "https://drive.google.com/thumbnail?id=1kSnoFErwAbs9hoz9rGf2ClMzZn-cSLrL&sz=w1000",
+                hint: "🗣️ (배경음악 힌트 스토리)<br><br>데이트 코스 짤 때 시간 순서대로 짜는 건 기본 중의 기본.<br>기본에 충실하자."
+            },
+            m3: { 
+                title: "✨ 상상의 나래", s
+                gpsStory: "📌상상이 시작되는 곳!<br>그곳에서 우리도 시작하면 어떨까?", 
+                lat: 37.31365, lon: 127.06981, screen: "4_3", 
+                rewardName: "<티켓> 단서", 
+                rewardImg: "https://drive.google.com/thumbnail?id=1JQ3Ihih6NCy62QC41CyJx4NBEIly7YmQ&sz=w1000",
+                hint: "🗣️ (상상의 나래 힌트 스토리)<br><br>마음은 늘 노력을 필요로 하지.<br>마음은 멀리서도 가까이서도 요리조리 맞춰봐야해."
+            },
+            m4: { 
+                title: "🌟 소망 미션", 
+                gpsStory: "📌각자가 주인공이었던 삶<br>이제는 함께 주인공으로 보여질 수 있을까?", 
+                desc: "이곳을 찾아 반경 30m 이내로 진입하세요.", 
+                lat: 37.31367, lon: 127.06927, screen: "4_4", 
+                rewardName: "<연극> 단서", 
+                rewardImg: "https://drive.google.com/thumbnail?id=1I1e3TzfkNmGPa5b5DBbCT7Uepu4fhqd4&sz=w1000",
+                hint: "🗣️ (소망 힌트 스토리)<br><br>ㅖㅣㄱㅡㅍㅓ, ㅐㅁㅣ"
+            }
+        };
+
+        const otherHints = {
+            screen6: "🗣️ (단서의 조합 힌트 스토리)<br><br>네 개의 단서를 모두 확인할 수 있는 장소가 있지.",
+            screen9: "🗣️ (최종 입장 인증 힌트 스토리)<br><br>직원에게 <플러팅 멘트>와 <사진>을 인증하고 무료 티켓을 받자.<br>입장 코드는 직원이 가지고 있다."
+        };
+
+        let currentMissionId = "";
+        const itemsOwned = { m1: false, m2: false, m3: false, m4: false, map: false }; 
+        let localStream = null;
+        let mapUrl = "https://picsum.photos/400/400?random=25"; 
+
+        function nextScreen(screenNum) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById('screen' + screenNum).classList.add('active');
+            
+            const hasAnyItem = Object.values(itemsOwned).includes(true);
+            const invBtn = document.getElementById('invToggleBtn');
+
+            if (screenNum === 0 || screenNum === 1 || screenNum === '1_1' || screenNum === 10 || screenNum === '4_3_cam' || !hasAnyItem) {
+                invBtn.style.display = 'none';
+            } else {
+                invBtn.style.display = 'block';
+            }
+        }
+
+        function openGpsScreen(missionId) {
+            currentMissionId = missionId;
+            const data = missionData[missionId];
+            if(itemsOwned[missionId]) { alert("이미 단서를 획득했습니다."); return; }
+            
+            document.getElementById('currentMissionTitle').innerText = data.title;
+            document.getElementById('currentMissionGpsStory').innerHTML = data.gpsStory; 
+            document.getElementById('currentMissionDesc').innerText = data.desc || "이곳을 찾아 반경 30m 이내로 진입하세요.";
+            document.getElementById('gpsStatus').style.color = "#FF8A8A";
+            document.getElementById('gpsStatus').innerText = "위치 확인 버튼을 눌러주세요.";
+            document.getElementById('arrivalBtn').disabled = true;
+            nextScreen(4);
+        }
+
+        function verifyGPS() {
+            const statusText = document.getElementById('gpsStatus');
+            const arrivalBtn = document.getElementById('arrivalBtn');
+            statusText.style.color = "#4A4A4A"; statusText.innerText = "🔍 위치 확인 중...";
+            if (!navigator.geolocation) { statusText.innerText = "❌ GPS 불가 브라우저"; return; }
+
+            navigator.geolocation.getCurrentPosition(function(position) {
+                const userLat = position.coords.latitude; const userLon = position.coords.longitude;
+                const targetLat = missionData[currentMissionId].lat; const targetLon = missionData[currentMissionId].lon;
+                const distance = getDistance(targetLat, targetLon, userLat, userLon);
+
+                if (distance <= 30) {
+                    statusText.style.color = "#28A745"; statusText.innerText = `🎯 인증 성공! 반경 이내입니다.`;
+                    arrivalBtn.disabled = false;
+                } else {
+                    statusText.style.color = "#DC3545"; statusText.innerText = `📍 너무 멉니다. (약 ${Math.round(distance)}m 거리)`;
+                    arrivalBtn.disabled = true;
+                }
+            }, function() { statusText.innerText = "❌ GPS 에러 혹은 권한 거부"; }, { enableHighAccuracy: true });
+        }
+
+        function getDistance(lat1, lon1, lat2, lon2) {
+            const R = 6371e3;
+            const dLat = (lat2 - lat1) * Math.PI / 180; const dLon = (lon2 - lon1) * Math.PI / 180;
+            const a = Math.sin(dLat/2) * Math.sin(dLat/2) + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon/2) * Math.sin(dLon/2);
+            return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+        }
+
+        function enableArrivalCheat() {
+            document.getElementById('gpsStatus').style.color = "#28A745"; document.getElementById('gpsStatus').innerText = "⚠️ 인증 통과";
+            document.getElementById('arrivalBtn').disabled = false;
+        }
+
+        function handleArrival() { nextScreen(missionData[currentMissionId].screen); }
+
+        function triggerHintPopup(textText) {
+            document.getElementById('hintPopupText').innerHTML = textText; 
+            document.getElementById('hintPopup').style.display = 'flex';
+        }
+        function closeHintPopup() { document.getElementById('hintPopup').style.display = 'none'; }
+
+        function showReward(title, text, imgUrl, itemId) {
+            document.getElementById('rewardTitle').innerText = title;
+            document.getElementById('rewardText').innerText = text;
+            document.getElementById('rewardImg').src = imgUrl;
+            
+            const slotImg = document.getElementById('inv-img-' + itemId);
+            if(slotImg) { slotImg.src = imgUrl; }
+
+            document.getElementById('rewardPopup').style.display = 'flex';
+            
+            itemsOwned[itemId] = true;
+            document.getElementById('slot-' + itemId).style.display = 'inline-block';
+            document.getElementById('invToggleBtn').style.display = 'block';
+        }
+
+        function closeRewardPopup() {
+            document.getElementById('rewardPopup').style.display = 'none';
+            
+            const btn = document.getElementById('btn-' + currentMissionId);
+            if(btn) { btn.classList.add('completed'); btn.innerText = "✅ " + btn.innerText; btn.disabled = true; }
+
+            if(itemsOwned.m1 && itemsOwned.m2 && itemsOwned.m3 && itemsOwned.m4 && !itemsOwned.map) {
+                itemsOwned.map = true;
+                document.getElementById('slot-map').style.display = 'inline-block';
+                document.getElementById('finalNextBtn').style.display = 'block';
+                alert("🎉 모든 단서를 찾았습니다! 지도가 인벤토리에 자동으로 지급되었습니다.");
+                nextScreen(3);
+            } else {
+                nextScreen(3);
+            }
+        }
+
+        function toggleInventory(show) {
+            if(show) {
+                const hasAny = Object.values(itemsOwned).includes(true);
+                document.getElementById('emptyCartText').style.display = hasAny ? 'none' : 'block';
+                document.getElementById('inventoryPopup').style.display = 'flex';
+            } else {
+                document.getElementById('inventoryPopup').style.display = 'none';
+            }
+        }
+
+        function openMapZoom() {
+            document.getElementById('mapZoomImg').src = mapUrl;
+            document.getElementById('mapZoomPopup').style.display = 'flex';
+        }
+        function closeMapZoom() {
+            document.getElementById('mapZoomImg').src = '';
+            document.getElementById('mapZoomPopup').style.display = 'none';
+        }
+
+        function openCamera() {
+            nextScreen('4_3_cam');
+            const video = document.getElementById('video');
+            navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } })
+                .then(stream => { 
+                    localStream = stream; 
+                    video.srcObject = stream; 
+                    video.play();
+                })
+                .catch(() => alert("카메라 접근 권한이 필요합니다."));
+        }
+
+        function closeCamera() {
+            const video = document.getElementById('video');
+            if(localStream) { 
+                localStream.getTracks().forEach(track => track.stop()); 
+                localStream = null;
+            }
+            video.srcObject = null;
+            nextScreen('4_3');
+        }
+
+        function openQuiz4_3() { nextScreen('4_3_quiz'); }
+
+        function check4_1() {
+            const val = document.getElementById('answer4_1').value.trim();
+            if(val === "힌트") { triggerHintPopup(missionData.m1.hint); return; }
+            if(val === "준호") {
+                showReward("단서 획득!", "<배우> 단서를 찾아냈습니다!", missionData.m1.rewardImg, 'm1');
+            } else { alert("❌ 좀 더 생각. (힌트가 필요하면 '힌트'라고 입력하자!)"); }
+        }
+
+        function check4_2() {
+            const val = document.getElementById('answer4_2').value.trim();
+            if(val === "힌트") { triggerHintPopup(missionData.m2.hint); return; }
+            if(val === "1234") {
+                showReward("단서 획득!", "<관객> 단서를 획득했다!", missionData.m2.rewardImg, 'm2');
+            } else { alert("❌ 눈을 크게 뜨고 시계를 다시 보자."); }
+        }
+        
+        function check4_3() {
+            const val = document.getElementById('answer4_3').value.trim();
+            if(val === "힌트") { triggerHintPopup(missionData.m3.hint); return; }
+            if(val === "ticket" || val === "TICKET") {
+                showReward("단서 획득!", "<티켓> 단서를 획득했다!", missionData.m3.rewardImg, 'm3');
+            } else { alert("❌ 마음을 다시 맞춰봐야겠는걸?"); }
+        }
+
+        function check4_4() {
+            const val = document.getElementById('answer4_4').value.trim();
+            if(val === "힌트") { triggerHintPopup(missionData.m4.hint); return; }
+            if(val.includes("셰익스피어") && val.includes("햄릿")) {
+                showReward("단서 획득!", "<연극> 단서를 획득했다!", missionData.m4.rewardImg, 'm4');
+            } else { alert("❌ 모음 말고 자음이자나.\n힌트를 써보자."); }
+        }
+
+        function check6() {
+            const val = document.getElementById('answer6').value.trim();
+            if(val === "힌트") { triggerHintPopup(otherHints.screen6); return; }
+            if(val === "소극장" || val === "극장") {
+                nextScreen(7);
+            } else { alert("❌ 다시 생각해보쇼"); }
+        }
+
+        function showFinalInput() { document.getElementById('finalInputBox').style.display = 'block'; }
+        
+        function check9() {
+            const val = document.getElementById('answer9').value.trim();
+            if(val === "힌트") { triggerHintPopup(otherHints.screen9); return; }
+            if(val === "0121") {
+                alert("🔓 입장!");
+                nextScreen(10);
+            } else { alert("❌ 직원이 입력하는 곳이여"); }
+        }
+    </script>
+</body>
+</html>
